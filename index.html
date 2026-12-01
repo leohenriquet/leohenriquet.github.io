@@ -203,21 +203,21 @@
             </div>
             
             <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
+              <div data-legacy-print="true">
                 <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Filamento Principal</label>
                 <select id="select-material" onchange="calculateBudget()" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"></select>
               </div>
               
-              <div>
-                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Peso do Filamento (g)</label>
+              <div data-legacy-print="true">
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Consumo de filamento por placa (g)</label>
                 <div class="relative">
                   <input type="number" id="input-peso" oninput="calculateBudget()" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all" min="1" value="180">
                   <span class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 text-xs font-medium">gramas</span>
                 </div>
               </div>
 
-              <div>
-                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Tempo de Impressão</label>
+              <div data-legacy-print="true">
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Tempo de impressão por placa</label>
                 <div class="relative">
                   <input type="number" id="input-tempo" oninput="calculateBudget()" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all" min="0.1" step="0.1" value="4.5">
                   <span class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 text-xs font-medium">horas</span>
@@ -225,12 +225,28 @@
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Quantidade de Peças (Lote)</label>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Quantidade solicitada pelo cliente</label>
                 <div class="relative">
                   <input type="number" id="input-quantidade" oninput="calculateBudget()" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all" min="1" value="5">
                   <span class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 text-xs font-medium">unidades</span>
                 </div>
               </div>
+
+              <div id="lot-capacity-field">
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Peças por placa (lote)</label>
+                <input type="number" id="input-pecas-por-lote" oninput="calculateBudget()" min="1" step="1" value="1" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm">
+                <p class="text-xs text-slate-400 mt-1">Capacidade de peças em cada placa de impressão.</p>
+              </div>
+
+              <div class="sm:col-span-2 rounded-xl border border-blue-200 bg-blue-50 p-4">
+                <label class="flex items-center gap-2 font-semibold text-sm text-slate-800">
+                  <input type="checkbox" id="toggle-composicao" onchange="toggleCompositionMode()" class="rounded border-slate-300 text-blue-600">
+                  Composição personalizada (peças/componentes e múltiplos filamentos)
+                </label>
+                <p class="text-xs text-slate-600 mt-1">Ative para cadastrar cada componente, seu tempo por placa e os filamentos utilizados.</p>
+              </div>
+              <div id="composition-editor" class="hidden sm:col-span-2 space-y-3"></div>
+              <div id="lot-summary" class="sm:col-span-2 rounded-xl bg-slate-50 border border-slate-200 p-3 text-sm"></div>
 
               <div>
                 <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Utiliza AMS Lite (Multicolor)?</label>
@@ -757,410 +773,5 @@
   <script src="js/config.js"></script>
   <script src="js/app.js"></script>
   <!-- Application Logic Code -->
-  <script type="text/plain">
-    // In-memory Database state
-    let state = {
-      config: {
-        tarifa_energia: 0.85,
-        consumo_medio: 0.15,
-        preco_maquina: 2999.00,
-        preco_ams: 1800.00,
-        vida_util: 10000,
-        reserva_manutencao: 1200.00,
-        valor_hora_mo: 35.00,
-        tempo_preparacao_padrao: 15,
-        taxas_pagamento: 5,
-        impostos: 0,
-        despesas_indiretas: 10,
-        perdas_material: 5,
-        pedido_minimo: 30.00
-      },
-      filamentos: [
-        { id: "F001", nome: "PLA Premium Preto", marca: "3D Fila", tipo: "PLA", cor: "Preto", peso: 1000, preco: 120.00, frete: 10.00, notas: "Alta fidelidade de acabamento" },
-        { id: "F002", nome: "PLA Premium Branco", marca: "3D Fila", tipo: "PLA", cor: "Branco", peso: 1000, preco: 120.00, frete: 10.00, notas: "Branco neve brilhante" },
-        { id: "F003", nome: "PETG Cinza", marca: "Esun", tipo: "PETG", cor: "Cinza", peso: 1000, preco: 130.00, frete: 12.00, notas: "Resistência térmica avançada" },
-        { id: "F004", nome: "ABS Vermelho", marca: "Voolt3D", tipo: "ABS", cor: "Vermelho", peso: 1000, preco: 95.00, frete: 10.00, notas: "Requer câmara de impressão fechada" }
-      ],
-      historico: [
-        { id: "ORC-0001", data: "10/02/2024", cliente: "Leonardo Pereira", produto: "Suporte de Mesa Personalizado", quantidade: 5, material: "PLA Premium Preto", custo: 32.50, preco: 185.00, lucro: 143.25, status: "Orçado" }
-      ],
-      currentOrcNum: "ORC-0002"
-    };
-
-    // Formatter helpers
-    const formatCurrency = (val) => {
-      return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
-    };
-
-    const formatPercent = (val) => {
-      return val.toFixed(1) + '%';
-    };
-
-    // Navigation Switches
-    function switchTab(tabId) {
-      document.querySelectorAll('.tab-view').forEach(view => view.classList.add('hidden'));
-      document.getElementById('view-' + tabId).classList.remove('hidden');
-      
-      document.querySelectorAll('nav button').forEach(btn => {
-        btn.className = "border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 px-1 py-4 text-sm font-semibold flex items-center gap-2 transition-all";
-      });
-      document.getElementById('tab-' + tabId).className = "border-b-2 border-blue-600 text-blue-600 px-1 py-4 text-sm font-semibold flex items-center gap-2 transition-all";
-    }
-
-    // Modal Control
-    function openMaterialModal() {
-      document.getElementById('material-modal').classList.remove('hidden');
-    }
-    function closeMaterialModal() {
-      document.getElementById('material-modal').classList.add('hidden');
-    }
-
-    // Load state from Storage on load (Local persistence)
-    window.onload = function() {
-      try {
-        const savedState = localStorage.getItem('bambu_3d_state');
-        if (savedState) {
-          state = JSON.parse(savedState);
-        }
-      } catch (e) {
-        console.warn("Storage not available");
-      }
-      populateMaterialsDropdown();
-      renderMaterialsTable();
-      renderHistoryTable();
-      loadConfigInputs();
-      calculateBudget();
-    };
-
-    function saveState() {
-      try {
-        localStorage.setItem('bambu_3d_state', JSON.stringify(state));
-      } catch (e) {
-        console.warn("Storage save failed");
-      }
-    }
-
-    // Load Config into view fields
-    function loadConfigInputs() {
-      document.getElementById('cfg-tarifa').value = state.config.tarifa_energia;
-      document.getElementById('cfg-consumo').value = state.config.consumo_medio;
-      document.getElementById('cfg-preco-maquina').value = state.config.preco_maquina;
-      document.getElementById('cfg-preco-ams').value = state.config.preco_ams;
-      document.getElementById('cfg-vida-util').value = state.config.vida_util;
-      document.getElementById('cfg-reserva').value = state.config.reserva_manutencao;
-      document.getElementById('cfg-valor-hora').value = state.config.valor_hora_mo;
-      document.getElementById('cfg-tempo-preparacao').value = state.config.tempo_preparacao_padrao;
-      document.getElementById('cfg-taxa-pagamento').value = state.config.taxas_pagamento;
-      document.getElementById('cfg-impostos').value = state.config.impostos;
-      document.getElementById('cfg-despesas-indiretas').value = state.config.despesas_indiretas;
-      document.getElementById('cfg-perdas-material').value = state.config.perdas_material;
-      document.getElementById('cfg-pedido-minimo').value = state.config.pedido_minimo;
-    }
-
-    // Save configuration inputs back to state
-    function saveConfig() {
-      state.config.tarifa_energia = parseFloat(document.getElementById('cfg-tarifa').value) || 0;
-      state.config.consumo_medio = parseFloat(document.getElementById('cfg-consumo').value) || 0;
-      state.config.preco_maquina = parseFloat(document.getElementById('cfg-preco-maquina').value) || 0;
-      state.config.preco_ams = parseFloat(document.getElementById('cfg-preco-ams').value) || 0;
-      state.config.vida_util = parseInt(document.getElementById('cfg-vida-util').value) || 1;
-      state.config.reserva_manutencao = parseFloat(document.getElementById('cfg-reserva').value) || 0;
-      state.config.valor_hora_mo = parseFloat(document.getElementById('cfg-valor-hora').value) || 0;
-      state.config.tempo_preparacao_padrao = parseInt(document.getElementById('cfg-tempo-preparacao').value) || 0;
-      state.config.taxas_pagamento = parseFloat(document.getElementById('cfg-taxa-pagamento').value) || 0;
-      state.config.impostos = parseFloat(document.getElementById('cfg-impostos').value) || 0;
-      state.config.despesas_indiretas = parseFloat(document.getElementById('cfg-despesas-indiretas').value) || 0;
-      state.config.perdas_material = parseFloat(document.getElementById('cfg-perdas-material').value) || 0;
-      state.config.pedido_minimo = parseFloat(document.getElementById('cfg-pedido-minimo').value) || 0;
-
-      saveState();
-      calculateBudget();
-    }
-
-    // Dynamic dropdown populations for materials
-    function populateMaterialsDropdown() {
-      const select = document.getElementById('select-material');
-      select.innerHTML = '';
-      state.filamentos.forEach(f => {
-        const costG = (f.preco + f.frete) / f.peso;
-        const opt = document.createElement('option');
-        opt.value = f.nome;
-        opt.textContent = `${f.nome} (${f.tipo}) - R$ ${costG.toFixed(3)}/g`;
-        select.appendChild(opt);
-      });
-    }
-
-    // Render materials table
-    function renderMaterialsTable() {
-      const tbody = document.getElementById('materials-table-body');
-      tbody.innerHTML = '';
-      state.filamentos.forEach(f => {
-        const costG = (f.preco + f.frete) / f.peso;
-        const totalCost = f.preco + f.frete;
-        const tr = document.createElement('tr');
-        tr.className = "hover:bg-slate-50 transition-colors";
-        tr.innerHTML = `
-          <td class="px-6 py-4 font-bold text-slate-500">${f.id}</td>
-          <td class="px-6 py-4 font-semibold text-slate-800">${f.nome}</td>
-          <td class="px-6 py-4 text-slate-600">${f.tipo}</td>
-          <td class="px-6 py-4 text-slate-600">${f.cor}</td>
-          <td class="px-6 py-4 text-right text-slate-700">${f.peso}g</td>
-          <td class="px-6 py-4 text-right text-slate-700">${formatCurrency(f.preco)}</td>
-          <td class="px-6 py-4 text-right text-slate-700">${formatCurrency(f.frete)}</td>
-          <td class="px-6 py-4 text-right font-extrabold text-blue-700">${formatCurrency(costG)}/g</td>
-          <td class="px-6 py-4 text-slate-500 max-w-xs truncate">${f.notes}</td>
-          <td class="px-6 py-4 text-center">
-            <button onclick="removeMaterial('${f.id}')" class="text-rose-600 hover:text-rose-800 transition-colors">
-              <i class="fa-solid fa-trash-can"></i>
-            </button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    // Render historical records
-    function renderHistoryTable() {
-      const tbody = document.getElementById('history-table-body');
-      tbody.innerHTML = '';
-      state.historico.forEach(h => {
-        const tr = document.createElement('tr');
-        tr.className = "hover:bg-slate-50 transition-colors border-b border-slate-100";
-        tr.innerHTML = `
-          <td class="px-6 py-4 font-bold text-slate-600">${h.id}</td>
-          <td class="px-6 py-4 text-slate-500">${h.data}</td>
-          <td class="px-6 py-4 font-semibold text-slate-800">${h.cliente}</td>
-          <td class="px-6 py-4 text-slate-600 max-w-xs truncate">${h.produto}</td>
-          <td class="px-6 py-4 text-center font-bold text-slate-700">${h.quantidade}</td>
-          <td class="px-6 py-4 text-slate-600">${h.material}</td>
-          <td class="px-6 py-4 text-right text-slate-500 font-medium">${formatCurrency(h.custo)}</td>
-          <td class="px-6 py-4 text-right text-emerald-600 font-extrabold">${formatCurrency(h.preco)}</td>
-          <td class="px-6 py-4 text-right text-blue-700 font-black">${formatCurrency(h.lucro)}</td>
-          <td class="px-6 py-4 text-center">
-            <span class="bg-blue-100 text-blue-800 text-[10px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">${h.status}</span>
-          </td>
-          <td class="px-6 py-4 text-center">
-            <button onclick="removeHistoryItem('${h.id}')" class="text-rose-600 hover:text-rose-800 transition-colors">
-              <i class="fa-solid fa-trash-can"></i>
-            </button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    // Add material from modal
-    function submitNewMaterial() {
-      const name = document.getElementById('modal-mat-name').value;
-      const brand = document.getElementById('modal-mat-brand').value;
-      const type = document.getElementById('modal-mat-type').value;
-      const color = document.getElementById('modal-mat-color').value;
-      const weight = parseFloat(document.getElementById('modal-mat-weight').value) || 1000;
-      const price = parseFloat(document.getElementById('modal-mat-price').value) || 0;
-      const shipping = parseFloat(document.getElementById('modal-mat-shipping').value) || 0;
-      const notes = document.getElementById('modal-mat-notes').value;
-
-      if (!name) {
-        alert("Por favor insira um nome para o filamento");
-        return;
-      }
-
-      const nextId = "F" + String(state.filamentos.length + 1).padStart(3, '0');
-      state.filamentos.push({
-        id: nextId, nome: name, marca: brand, tipo: type, cor: color, peso: weight, preco: price, frete: shipping, notes: notes
-      });
-
-      saveState();
-      populateMaterialsDropdown();
-      renderMaterialsTable();
-      closeMaterialModal();
-    }
-
-    // Remove material
-    function removeMaterial(id) {
-      state.filamentos = state.filamentos.filter(f => f.id !== id);
-      saveState();
-      populateMaterialsDropdown();
-      renderMaterialsTable();
-      calculateBudget();
-    }
-
-    // Clear history
-    function clearHistory() {
-      if (confirm("Tem certeza que deseja apagar todo o histórico?")) {
-        state.historico = [];
-        saveState();
-        renderHistoryTable();
-      }
-    }
-
-    // Remove single history item
-    function removeHistoryItem(id) {
-      state.historico = state.historico.filter(h => h.id !== id);
-      saveState();
-      renderHistoryTable();
-    }
-
-    // Core Pricing & Budget Math engine
-    let calculatedCostTotal = 0;
-    let calculatedPriceSuggested = 0;
-    let calculatedProfitReal = 0;
-
-    function calculateBudget() {
-      // 1. Get user inputs
-      const clienteName = document.getElementById('input-cliente').value || 'Cliente Consumidor';
-      const produtoName = document.getElementById('input-produto').value || 'Peça / Protótipo 3D';
-      const selectedMatName = document.getElementById('select-material').value;
-      const pesoG = parseFloat(document.getElementById('input-peso').value) || 0;
-      const tempoH = parseFloat(document.getElementById('input-tempo').value) || 0;
-      const qty = parseInt(document.getElementById('input-quantidade').value) || 1;
-      const amsSelect = document.getElementById('select-ams').value;
-      const numCores = parseInt(document.getElementById('input-cores').value) || 1;
-      const acabamentoMin = parseFloat(document.getElementById('input-acabamento').value) || 0;
-      const embalagemUn = parseFloat(document.getElementById('input-embalagem').value) || 0;
-      const modelagemTotal = parseFloat(document.getElementById('input-modelagem').value) || 0;
-      const extrasTotal = parseFloat(document.getElementById('input-extras').value) || 0;
-      const margemDesejadaPct = (parseFloat(document.getElementById('input-margem').value) || 0) / 100;
-      const descontoPct = (parseFloat(document.getElementById('input-desconto').value) || 0) / 100;
-      const validadeDias = document.getElementById('input-validade').value;
-      const prazoDias = document.getElementById('input-prazo').value;
-
-      document.getElementById('label-num-orc').textContent = state.currentOrcNum;
-      document.getElementById('label-client-num').textContent = state.currentOrcNum;
-
-      // Find filament price
-      const filamentObj = state.filamentos.find(f => f.nome === selectedMatName);
-      let costGrama = 0.12; // default
-      if (filamentObj) {
-        costGrama = (filamentObj.preco + filamentObj.frete) / filamentObj.peso;
-      }
-
-      // 2. Calculations
-      const costFilamentBase = pesoG * costGrama * qty;
-      const costPerda = costFilamentBase * (state.config.perdas_material / 100);
-      
-      const costEnergia = tempoH * state.config.consumo_medio * state.config.tarifa_energia * qty;
-      
-      // Deprec: (Preco_Maquina + Preco_AMS) / vida_util + reserva_manutencao
-      const costHourMaquina = (state.config.preco_maquina + state.config.preco_ams + state.config.reserva_manutencao) / state.config.vida_util;
-      document.getElementById('cfg-cost-hour-maquina').textContent = formatCurrency(costHourMaquina);
-      
-      const costMaquinaTotal = tempoH * costHourMaquina * qty;
-      
-      // Labor
-      const costPreparacao = (state.config.tempo_preparacao_padrao / 60) * state.config.valor_hora_mo; // shared / batch
-      const costAcabamento = (acabamentoMin / 60) * state.config.valor_hora_mo * qty; // per piece
-      
-      // Packaging / Packaging total
-      const costEmbalagemTotal = embalagemUn * qty;
-      
-      // Sum direct + indirect pre-fee costs
-      const preFeeCosts = costFilamentBase + costPerda + costEnergia + costMaquinaTotal + costPreparacao + costAcabamento + costEmbalagemTotal + modelagemTotal + extrasTotal;
-      const costIndiretas = preFeeCosts * (state.config.despesas_indiretas / 100);
-      const costTotalFabricacao = preFeeCosts + costIndiretas;
-
-      // Suggest price using the margin pricing formula
-      // Preco = CustoTotal / (1 - Margem - Taxas - Impostos)
-      const divisor = 1 - margemDesejadaPct - (state.config.taxas_pagamento / 100) - (state.config.impostos / 100);
-      let suggestedPriceTotal = costTotalFabricacao;
-      if (divisor > 0.05) {
-        suggestedPriceTotal = costTotalFabricacao / divisor;
-      }
-
-      // Check against order minimum price
-      let baseFinalPrice = Math.max(suggestedPriceTotal, state.config.pedido_minimo);
-      const discountVal = baseFinalPrice * descontoPct;
-      const priceFinalCliente = baseFinalPrice - discountVal;
-
-      // Fees & Taxes calculation based on final commercial price
-      const taxasGatewayVal = priceFinalCliente * (state.config.taxas_pagamento / 100);
-      const impostosVal = priceFinalCliente * (state.config.impostos / 100);
-
-      // Profit
-      const profitReal = priceFinalCliente - costTotalFabricacao - taxasGatewayVal - impostosVal;
-      const margemEfetiva = priceFinalCliente > 0 ? (profitReal / priceFinalCliente) * 100 : 0;
-
-      // Cache state variables for History saver
-      calculatedCostTotal = costTotalFabricacao;
-      calculatedPriceSuggested = priceFinalCliente;
-      calculatedProfitReal = profitReal;
-
-      // Update GESTÃO INTERNA views
-      document.getElementById('cost-filamento').textContent = formatCurrency(costFilamentBase);
-      document.getElementById('cost-perda').textContent = formatCurrency(costPerda);
-      document.getElementById('cost-energia').textContent = formatCurrency(costEnergia);
-      document.getElementById('cost-depreciacao').textContent = formatCurrency(costMaquinaTotal);
-      document.getElementById('cost-mao-obra').textContent = formatCurrency(costPreparacao + costAcabamento);
-      document.getElementById('cost-auxiliares').textContent = formatCurrency(costEmbalagemTotal + modelagemTotal + extrasTotal);
-      document.getElementById('cost-indiretas').textContent = formatCurrency(costIndiretas);
-      document.getElementById('cost-taxas').textContent = formatCurrency(taxasGatewayVal + impostosVal);
-      document.getElementById('cost-total-fabricacao').textContent = formatCurrency(costTotalFabricacao);
-      document.getElementById('cost-unitario-peca').textContent = formatCurrency(costTotalFabricacao / qty);
-
-      document.getElementById('res-lucro-real').textContent = formatCurrency(profitReal);
-      document.getElementById('res-margem-efetiva').textContent = margemEfetiva.toFixed(1) + '%';
-      if (profitReal < 0) {
-        document.getElementById('res-lucro-real').className = "text-2xl font-black text-rose-500";
-      } else {
-        document.getElementById('res-lucro-real').className = "text-2xl font-black text-emerald-400";
-      }
-
-      // Update PROPOSTA COMERCIAL (CLIENT-FACING)
-      document.getElementById('res-total-client').textContent = formatCurrency(priceFinalCliente);
-      document.getElementById('res-unit-client-badge').textContent = `R$ ${(priceFinalCliente/qty).toFixed(2)}/un`;
-      
-      document.getElementById('proposal-cliente').textContent = clienteName;
-      document.getElementById('proposal-produto').textContent = produtoName;
-      document.getElementById('proposal-material').textContent = selectedMatName;
-      document.getElementById('proposal-qty').textContent = `${qty} peças`;
-      document.getElementById('proposal-desc').textContent = discountVal > 0 ? `${formatCurrency(discountVal)} (${(descontoPct*100).toFixed(0)}%)` : 'Não aplicado';
-      document.getElementById('proposal-prazo').textContent = `${prazoDias} dias úteis`;
-      document.getElementById('proposal-total-val').textContent = formatCurrency(priceFinalCliente);
-      document.getElementById('proposal-validade').textContent = validadeDias;
-    }
-
-    // Save actual setup to persistent history database
-    function saveToHistory() {
-      const clienteName = document.getElementById('input-cliente').value;
-      const produtoName = document.getElementById('input-produto').value;
-      const selectedMatName = document.getElementById('select-material').value;
-      const qty = parseInt(document.getElementById('input-quantidade').value) || 1;
-
-      if (!clienteName || !produtoName) {
-        alert("Atenção! Você precisa preencher o 'Nome do Cliente' e a 'Descrição do Produto' antes de arquivar no Histórico.");
-        return;
-      }
-
-      const today = new Date();
-      const dateStr = today.toLocaleDateString('pt-BR');
-
-      state.historico.push({
-        id: state.currentOrcNum,
-        data: dateStr,
-        cliente: clienteName,
-        produto: produtoName,
-        quantidade: qty,
-        material: selectedMatName,
-        custo: calculatedCostTotal,
-        preco: calculatedPriceSuggested,
-        lucro: calculatedProfitReal,
-        status: "Orçado"
-      });
-
-      // Increment internal sequential number
-      const numPart = parseInt(state.currentOrcNum.split("-")[1]) + 1;
-      state.currentOrcNum = "ORC-" + String(numPart).padStart(4, '0');
-
-      saveState();
-      renderHistoryTable();
-      calculateBudget();
-      alert("Orçamento gravado com sucesso no Histórico!");
-    }
-
-    // Professional clean print action
-    function printProposal() {
-      window.print();
-    }
-  </script>
 </body>
 </html>
